@@ -1,12 +1,6 @@
 import pytest
 
 
+def test_hello_world():
+    assert "Hello, world!" == "Hello, world!"
 
-def main():
-  pass
-
-
-
-
-if __name__ == "__main__":
-  main()
