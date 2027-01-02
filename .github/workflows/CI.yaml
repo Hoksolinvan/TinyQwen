@@ -31,5 +31,5 @@ jobs:
         run: python -m compileall -q -x '(\.git|\.venv)' .
 
       - name: Run tests
-        run: pytest -v Test_attention.py 
+        run: pytest -v test/Test_attention.py 
         
