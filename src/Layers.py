@@ -37,9 +37,14 @@ class Attention(torch.nn.Module):
     self.input_shape = input_shape
     self.hidden_shape = hidden_shape
     self.output_shape = output_shape
-    self.q_proj = nn.Linear(input_shape,hidden_shape, bias=False)
+    
+    self.q_proj = nn.Linear(input_shape,2048, bias=False)
     self.k_proj = nn.Linear(input_shape,hidden_shape, bias=False)
     self.v_proj = nn.Linear(input_shape,hidden_shape, bias=False)
+
+    self.q_norm = RMSNorm(128)
+    self.k_norm = RMSNorm(128)
+    self.v_norm = RMSNorm(128)
 
   def forward(self,x: torch.Tensor, q_head: int = 16, kv_head: int = 8) -> torch.Tensor:
 
@@ -50,12 +55,31 @@ class Attention(torch.nn.Module):
     k = self.k_proj(x).view(B,T,kv_head,128).transpose(1,2)
     v = self.v_proj(x).view(B,T,kv_head,128).transpose(1,2)
 
+    q = self.q_norm(q)
+    k = self.k_norm(k)
+
+    cos, sin = rope_tables(T)
+    q = apply_rope(q,cos,sin)
+    k = apply_rope(k,cos,sin)
+    
+    v = self.v_norm(v)
+
     return q,k,v
 
 
 
-class QKNorm(torch.nn.Module):
-  def __init__(self):
-    pass
-  def forward(self, x:torch.Tensor) -> torch.Tensor:
-    return x
+def rope_tables(T: int, head_dim: int = 128, theta: float = 1_000_000):
+  even_numbers = torch.arange(0,head_dim,2)
+  frequencies = 1/theta ** (even_numbers/head_dim)
+  position = torch.arange(0,T,1)
+  combine_position = torch.outer(position,frequencies)
+  angles = torch.cat([combine_position, combine_position],dim=-1)
+  return angles.cos(), angles.sin()
+
+def apply_rope(x,cos,sin):
+  x1, x2 = x.chunk(2,dim=-1)
+  rotated = torch.cat([-x2,x1],dim=-1)
+
+  return x * cos + rotated * sin
+  
+
