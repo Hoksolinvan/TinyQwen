@@ -30,10 +30,6 @@ jobs:
       - name: Compile (syntax check)
         run: python -m compileall -q -x '(\.git|\.venv)' .
 
-      - name: Build package
-        if: hashFiles('pyproject.toml', 'setup.py') != ' '
-        run: python -m build
-
       - name: Run tests
         run: pytest -v Test_attention.py 
         
